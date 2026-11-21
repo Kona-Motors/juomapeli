@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Illan juomalaskuri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one phone column for a dim bar. Count, tally and the +1 button sit on the first screen within thumb reach; the evening runs below as a receipt, then the archive and backup. */
+  --bg:#141110;
+  --surface:#211b18;
+  --text:#f4ede3;
+  --muted:#a69888;
+  --amber:#f3a83a;
+  --water:#74c8d9;
+  --line:color-mix(in srgb, var(--muted) 30%, var(--bg));
+  --font-display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --font-body:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button,label.link-btn{cursor:pointer}
+:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+main{max-width:480px;margin:0 auto;padding:16px 16px 110px;display:flex;flex-direction:column;gap:28px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header strong{font-size:.8125rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+header .date{color:var(--muted);font-weight:500;margin-left:6px}
+.store{display:inline-flex;align-items:center;gap:7px;font:500 .8125rem var(--font-body);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 11px;min-height:32px}
+.store::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.store.ok{color:var(--text)}
+.store.ok::before{background:var(--water)}
+.store.warn{color:var(--amber);border-color:var(--amber)}
+.store.warn::before{background:var(--amber)}
+
+.hero{display:flex;flex-direction:column;gap:4px}
+.count-row{display:flex;align-items:flex-end;gap:12px}
+.count{font-family:var(--font-display);font-weight:900;font-size:clamp(7rem,40vw,10.5rem);line-height:.8;font-variant-numeric:tabular-nums;transform-origin:left bottom}
+.count-unit{font-family:var(--font-display);font-weight:700;font-size:1.6rem;line-height:1;color:var(--muted);text-transform:uppercase;padding-bottom:.55rem}
+.rank{font-family:var(--font-display);font-weight:700;font-size:1.85rem;line-height:1.1;text-transform:uppercase;letter-spacing:.02em;color:var(--amber);text-wrap:balance;margin-top:8px}
+.tally{display:flex;flex-wrap:wrap;gap:8px 14px;min-height:40px;margin-top:8px}
+.tally svg{width:44px;height:40px;overflow:visible}
+.tally line{stroke:var(--amber);stroke-width:3.5;stroke-linecap:round}
+.tally line.new{stroke-dasharray:60;stroke-dashoffset:60;animation:draw .45s ease-out forwards}
+.tally-empty{font-size:.9375rem;color:var(--muted);align-self:center}
+@keyframes draw{to{stroke-dashoffset:0}}
+.count.bump{animation:bump .35s ease-out}
+@keyframes bump{40%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+.pick{display:flex;flex-direction:column;gap:12px}
+.pick-label{font-size:.875rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 .9375rem var(--font-body);color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--bg);font-weight:700}
+.chip.ghost{background:transparent;color:var(--muted);border-style:dashed}
+.other{display:flex;gap:8px}
+.other input{flex:1;min-width:0;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.other input::placeholder{color:var(--muted)}
+
+.actions{display:grid;grid-template-columns:1fr 92px;gap:10px;margin-top:4px}
+.btn-main,.btn-water{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:92px;border-radius:18px;min-width:0;padding:8px 12px;transition:transform .06s ease-out}
+.btn-main{background:var(--amber);color:var(--bg);border:0;box-shadow:0 6px 0 color-mix(in srgb,var(--amber) 40%,var(--bg))}
+.btn-main:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--amber) 40%,var(--bg))}
+.btn-water{background:transparent;color:var(--water);border:2px solid var(--water)}
+.btn-water:active{transform:translateY(3px)}
+.plus{font-family:var(--font-display);font-weight:900;font-size:2.9rem;line-height:.9}
+.btn-water .plus{font-size:2rem}
+.what{font:700 .9375rem var(--font-body);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--surface);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.stat .k{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font-family:var(--font-display);font-weight:700;font-size:1.75rem;line-height:1.05;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .v small{font:500 .8125rem var(--font-body);color:var(--muted)}
+
+.timeline svg{display:block;width:100%;height:auto}
+.timeline .axis{stroke:var(--line);stroke-width:1}
+.timeline .tick{stroke:var(--line);stroke-width:1;stroke-dasharray:2 3}
+.timeline .now{stroke:var(--text);stroke-width:1;stroke-dasharray:3 3;opacity:.55}
+.timeline .dot-d{fill:var(--amber);fill-opacity:.9}
+.timeline .dot-w{fill:var(--water);fill-opacity:.9}
+.timeline text{fill:var(--muted);font:500 10px var(--font-body)}
+.legend{display:flex;gap:16px;margin-top:6px;font-size:.8125rem;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--amber)}
+.legend .lg-w::before{background:var(--water)}
+.empty{margin:0;color:var(--muted);font:400 .9375rem var(--font-body)}
+
+.badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.badge{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;color:var(--muted)}
+.badge b{font-size:.9375rem;font-weight:700}
+.badge span{font-size:.8125rem;line-height:1.35}
+.badge.on{border-color:var(--amber);color:var(--text)}
+.badge.on b{color:var(--amber)}
+
+.receipt{font-family:var(--font-mono)}
+.log{list-style:none;margin:0;padding:0;border-top:1px dashed var(--line)}
+.row{display:grid;grid-template-columns:3em 3.2em minmax(0,1fr) 40px;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:.875rem;font-variant-numeric:tabular-nums}
+.row .no{color:var(--amber);font-weight:500}
+.row .tm{color:var(--muted)}
+.row .ty{overflow-wrap:anywhere}
+.row .ty.none{color:var(--muted)}
+.row.is-water .no,.row.is-water .ty{color:var(--water)}
+.log .empty{padding:12px 0;border-bottom:1px dashed var(--line)}
+.del{width:40px;height:36px;border:0;border-radius:8px;background:none;color:var(--muted);font:500 1.1rem var(--font-mono)}
+.receipt-total{display:flex;justify-content:space-between;gap:12px;padding-top:10px;font-size:.875rem}
+
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border-radius:12px;padding:10px 12px}
+.hrow b{font-weight:700}
+.hrow .sub{display:block;font-size:.8125rem;color:var(--muted)}
+
+.save{display:flex;flex-direction:column;gap:12px}
+.save h2{margin:0}
+.hint{margin:0;font-size:.875rem;color:var(--muted);max-width:65ch}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.ta{width:100%;font:400 .8125rem var(--font-mono);color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;resize:vertical}
+.restore{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:14px;padding:12px}
+.reset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.confirm-q{font-size:.9375rem;flex-basis:100%}
+.link-btn{display:inline-flex;align-items:center;font:500 .9375rem var(--font-body);color:var(--text);background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:40px}
+.link-btn.danger{border-color:var(--amber);color:var(--amber)}
+
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(448px,calc(100% - 32px));display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--text);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:.9375rem;font-weight:500}
+#toastUndo{flex:none;background:none;border:0;color:var(--bg);font:700 .9375rem var(--font-body);text-decoration:underline;padding:8px 10px;border-radius:8px}
+
+@media (prefers-reduced-motion:reduce){
+  .tally line.new{animation:none;stroke-dashoffset:0}
+  .count.bump{animation:none}
+  .btn-main,.btn-water{transition:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <strong>Juomalaskuri<span id="dateLabel" class="date"></span></strong>
+    <button id="storePill" class="store" type="button"><span id="storeShort">Tallessa tähän selaimeen</span></button>
+  </header>
+
+  <section class="hero" aria-label="Illan tilanne">
+    <div class="count-row">
+      <div id="count" class="count" aria-live="polite">0</div>
+      <div id="countUnit" class="count-unit">juomaa</div>
+    </div>
+    <div id="rank" class="rank">Lähtökuopissa</div>
+    <div id="tally" class="tally" aria-hidden="true"></div>
+  </section>
+
+  <section class="pick" aria-label="Kirjaa juoma">
+    <div class="pick-label" id="pickLabel">Mitä juot? Valinta pysyy päällä seuraavaankin.</div>
+    <div id="chips" class="chips" role="group" aria-labelledby="pickLabel"></div>
+    <form id="otherForm" class="other" hidden>
+      <label for="otherInput" class="sr-only">Muu juoma</label>
+      <input id="otherInput" name="other" maxlength="30" placeholder="Esim. gin tonic" autocomplete="off" enterkeyhint="done">
+      <button type="submit" class="chip" id="otherSubmit">Valitse</button>
+    </form>
+    <div class="actions">
+      <button id="addDrink" class="btn-main" type="button"><span class="plus">+1</span><span class="what" id="addWhat">ilman tietoa</span></button>
+      <button id="addWater" class="btn-water" type="button" aria-label="Lisää lasi vettä"><span class="plus">+1</span><span class="what">Vesi</span></button>
+    </div>
+  </section>
+
+  <section aria-labelledby="statsH">
+    <h2 id="statsH">Tilanne</h2>
+    <div id="stats" class="stats"></div>
+  </section>
+
+  <section aria-labelledby="tlH">
+    <h2 id="tlH">Illan kulku</h2>
+    <div id="timeline" class="timeline"></div>
+  </section>
+
+  <section aria-labelledby="badgeH">
+    <h2 id="badgeH"><span>Saavutukset</span><span id="badgeCount"></span></h2>
+    <div id="badges" class="badges"></div>
+  </section>
+
+  <section class="receipt" aria-labelledby="logH">
+    <h2 id="logH"><span>Illan kuitti</span><span id="logDate"></span></h2>
+    <ol id="log" class="log"></ol>
+    <div id="receiptTotal" class="receipt-total"></div>
+  </section>
+
+  <section id="histSec" aria-labelledby="histH" hidden>
+    <h2 id="histH"><span>Aiemmat illat</span><span id="histCount"></span></h2>
+    <ul id="hist" class="hist"></ul>
+  </section>
+
+  <section id="tallennus" class="save" aria-labelledby="saveH">
+    <h2 id="saveH">Tallennus</h2>
+    <p id="storeLong" class="hint"></p>
+    <div class="btns">
+      <button id="copyBtn" type="button" class="link-btn">Kopioi varmuuskopio</button>
+      <button id="dlBtn" type="button" class="link-btn" hidden>Lataa tiedostona</button>
+      <button id="restoreBtn" type="button" class="link-btn" aria-expanded="false" aria-controls="restorePanel">Palauta varmuuskopio</button>
+    </div>
+    <label for="backupOut" class="sr-only">Varmuuskopio tekstinä</label>
+    <textarea id="backupOut" class="ta" rows="4" readonly hidden></textarea>
+    <div id="restorePanel" class="restore" hidden>
+      <label for="restoreIn" class="hint">Liitä varmuuskopion teksti tai valitse tiedosto. Nykyinen ilta siirtyy arkistoon, mitään ei poisteta.</label>
+      <textarea id="restoreIn" class="ta" rows="4" spellcheck="false"></textarea>
+      <div class="btns">
+        <button id="restoreGo" type="button" class="link-btn">Palauta</button>
+        <label class="link-btn" for="restoreFile">Valitse tiedosto</label>
+        <input id="restoreFile" type="file" accept=".json,application/json,text/plain" class="sr-only">
+      </div>
+      <p id="restoreMsg" class="hint" role="status"></p>
+    </div>
+    <div id="resetBox" class="reset"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <span id="toastMsg"></span>
+  <button id="toastUndo" type="button">Kumoa</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY = 'juomalaskuri.v1';
+  var DEFAULT_TYPES = ['Olut','Siideri','Lonkero','Viini','Shotti','Drinkki'];
+  var DAYS = ['Su','Ma','Ti','Ke','To','Pe','La'];
+  var H = 3600000, MIN = 60000, MAX_NIGHTS = 30;
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function fmtTime(t){ var d = new Date(t); return pad(d.getHours()) + '.' + pad(d.getMinutes()); }
+  function fmtDate(t){ var d = new Date(t); return DAYS[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth()+1) + '.'; }
+  function ymd(t){ var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  function fmtAgo(ms){
+    var m = Math.floor(ms / MIN);
+    if (m < 1) return 'juuri';
+    if (m < 60) return m + ' min';
+    return Math.floor(m/60) + ' h ' + pad(m % 60) + ' min';
+  }
+  function clip(s){ return typeof s === 'string' ? s.trim().replace(/\s+/g,' ').slice(0,30) || null : null; }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+  /* ---------- state ---------- */
+  function normEntries(list){
+    return (Array.isArray(list) ? list : []).filter(function(e){
+      return e && typeof e.t === 'number' && (e.kind === 'drink' || e.kind === 'water');
+    }).map(function(e){
+      return { id: String(e.id || newId()), t: e.t, kind: e.kind, type: clip(e.type) };
+    }).sort(function(a,b){ return a.t - b.t; });
+  }
+  function sortHist(h){ return h.sort(function(a,b){ return b.startedAt - a.startedAt; }).slice(0, MAX_NIGHTS); }
+  function fresh(){ return { v:2, startedAt:Date.now(), entries:[], history:[], customTypes:[], sel:null, updatedAt:0 }; }
+  function normalize(s){
+    if (!s || typeof s !== 'object' || !Array.isArray(s.entries)) return null;
+    var entries = normEntries(s.entries);
+    var history = (Array.isArray(s.history) ? s.history : []).map(function(h){
+      if (!h) return null;
+      var es = normEntries(h.entries);
+      if (!es.length) return null;
+      return {
+        startedAt: typeof h.startedAt === 'number' ? h.startedAt : es[0].t,
+        endedAt: typeof h.endedAt === 'number' ? h.endedAt : es[es.length-1].t,
+        entries: es
+      };
+    }).filter(Boolean);
+    return {
+      v:2,
+      startedAt: typeof s.startedAt === 'number' ? s.startedAt : (entries[0] ? entries[0].t : Date.now()),
+      entries: entries,
+      history: sortHist(history),
+      customTypes: (Array.isArray(s.customTypes) ? s.customTypes : []).map(clip).filter(Boolean).slice(-20),
+      sel: clip(s.sel),
+      updatedAt: typeof s.updatedAt === 'number' ? s.updatedAt : 0
+    };
+  }
+  function unionEntries(a, b){
+    var m = {};
+    a.concat(b).forEach(function(e){ m[e.id] = e; });
+    return Object.keys(m).map(function(k){ return m[k]; }).sort(function(x,y){ return x.t - y.t; });
+  }
+  function addToHistory(hist, night){
+    if (!night.entries.length) return;
+    var h = hist.find(function(x){ return x.startedAt === night.startedAt; });
+    if (h){ h.entries = unionEntries(h.entries, night.entries); h.endedAt = Math.max(h.endedAt || 0, night.endedAt || 0); }
+    else hist.push({ startedAt: night.startedAt, endedAt: night.endedAt, entries: night.entries.slice() });
+  }
+  function currentNight(){ return { startedAt: state.startedAt, endedAt: Date.now(), entries: state.entries }; }
+
+  var state = fresh();
+  var justAdded = false;
+  var undoFn = null, toastTimer = null;
+  var ref = null, writing = false, again = false, writeTimer = null;
+  var mode = 'connecting', saving = false, standalone = false, persistAsked = false;
+  var lsOk = (function(){ try { var k = '__jl_test'; localStorage.setItem(k,'1'); localStorage.removeItem(k); return true; } catch(e){ return false; } })();
+
+  function loadLocal(){ try { return normalize(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch(e){ return null; } }
+  function saveLocal(){ try { localStorage.setItem(KEY, JSON.stringify(state)); lsOk = true; } catch(e){ lsOk = false; } }
+  function trimForSize(){ while (state.history.length && JSON.stringify(state).length > 240000) state.history.pop(); }
+  function askPersist(){
+    if (persistAsked) return; persistAsked = true;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){}
+  }
+  function commit(){
+    state.updatedAt = Date.now();
+    trimForSize();
+    saveLocal();
+    if (state.entries.length) askPersist();
+    scheduleRemote();
+    render();
+  }
+
+  function drinksIn(list){ return list.filter(function(e){ return e.kind === 'drink'; }); }
+  function watersIn(list){ return list.filter(function(e){ return e.kind === 'water'; }); }
+  function drinks(){ return drinksIn(state.entries); }
+  function waters(){ return watersIn(state.entries); }
+
+  /* ---------- game ---------- */
+  var RANKS = [[0,'Lähtökuopissa'],[1,'Ilta alkaa'],[2,'Lämpenee'],[3,'Ilta käynnissä'],[5,'Täysi vauhti'],[7,'Tarinoita syntyy'],[10,'Huominen on toinen päivä']];
+  function rankFor(n){ var r = RANKS[0][1]; RANKS.forEach(function(x){ if (n >= x[0]) r = x[1]; }); return r; }
+
+  var BADGES = [
+    { id:'avaus', name:'Korkki auki', desc:'Ensimmäinen juoma kirjattu',
+      test:function(d){ return d.length >= 1; } },
+    { id:'vesitauko', name:'Vesitauko', desc:'Ensimmäinen lasi vettä',
+      test:function(d,w){ return w.length >= 1; } },
+    { id:'kosteutettu', name:'Kosteutettu', desc:'Lasi vettä joka toista juomaa kohti, 4+ juomaa',
+      test:function(d,w){ return d.length >= 4 && w.length * 2 >= d.length; } },
+    { id:'maistelija', name:'Maistelija', desc:'Kolme eri juomaa',
+      test:function(d){ var s = {}; d.forEach(function(e){ if (e.type) s[e.type.toLowerCase()] = 1; }); return Object.keys(s).length >= 3; } },
+    { id:'tahti', name:'Tasainen tahti', desc:'4+ juomaa, aina vähintään 20 min väliä',
+      test:function(d){ if (d.length < 4) return false; for (var i = 1; i < d.length; i++){ if (d[i].t - d[i-1].t < 20*MIN) return false; } return true; } },
+    { id:'kirjanpitaja', name:'Kirjanpitäjä', desc:'5+ juomaa, jokaiseen merkitty mitä joit',
+      test:function(d){ return d.length >= 5 && d.every(function(e){ return !!e.type; }); } }
+  ];
+  function unlocked(){
+    var d = drinks(), w = waters(), set = {};
+    BADGES.forEach(function(b){ if (b.test(d,w)) set[b.id] = true; });
+    return set;
+  }
+  function gainedText(before){
+    var after = unlocked();
+    var g = BADGES.filter(function(b){ return after[b.id] && !before[b.id]; }).map(function(b){ return b.name; });
+    return g.length ? ' · Saavutus: ' + g.join(', ') : '';
+  }
+  function favorite(d){
+    var counts = {}, names = {}, lastT = {};
+    d.forEach(function(e){
+      if (!e.type) return;
+      var k = e.type.toLowerCase();
+      counts[k] = (counts[k] || 0) + 1; names[k] = names[k] || e.type; lastT[k] = e.t;
+    });
+    var best = null;
+    Object.keys(counts).forEach(function(k){
+      if (!best || counts[k] > counts[best] || (counts[k] === counts[best] && lastT[k] > lastT[best])) best = k;
+    });
+    return best ? { name: names[best], count: counts[best] } : null;
+  }
+
+  /* ---------- drawing ---------- */
+  function rnd(i){ var x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+  function tally(n, newIdx){
+    if (!n) return '<span class="tally-empty">Viivat piirtyvät tähän sitä mukaa kun kirjaat.</span>';
+    var out = '';
+    for (var g = 0; g < Math.ceil(n/5); g++){
+      var k = Math.min(5, n - g*5), lines = '';
+      for (var i = 0; i < k; i++){
+        var idx = g*5 + i;
+        var j = function(a){ return (rnd(idx*4 + a) - .5) * 3; };
+        var cls = idx === newIdx ? ' class="new"' : '';
+        if (i < 4){
+          var x = 7 + i*9;
+          lines += '<line' + cls + ' x1="' + (x + j(0)).toFixed(1) + '" y1="' + (4 + j(1)).toFixed(1) + '" x2="' + (x + j(2)).toFixed(1) + '" y2="' + (36 + j(3)).toFixed(1) + '"/>';
+        } else {
+          lines += '<line' + cls + ' x1="1" y1="' + (29 + j(1)).toFixed(1) + '" x2="' + (39 + j(2)).toFixed(1) + '" y2="' + (11 + j(3)).toFixed(1) + '"/>';
+        }
+      }
+      out += '<svg viewBox="0 0 40 40" focusable="false">' + lines + '</svg>';
+    }
+    return out;
+  }
+  function timeline(now){
+    var es = state.entries;
+    if (!es.length) return '<p class="empty">Aikajana täyttyy illan mittaan.</p>';
+    var t0 = Math.floor(es[0].t / H) * H;
+    var t1 = Math.ceil((Math.max(now, es[es.length-1].t) + 1) / H) * H;
+    if (t1 - t0 < 3*H) t1 = t0 + 3*H;
+    var W = 320, P = 10;
+    function x(t){ return (P + (Math.min(t, t1) - t0) / (t1 - t0) * (W - 2*P)).toFixed(1); }
+    var hours = Math.round((t1 - t0) / H), step = hours > 8 ? Math.ceil(hours / 8) : 1;
+    var s = '<svg viewBox="0 0 ' + W + ' 62" role="img" aria-label="Juomat ja vesilasit aikajanalla">';
+    for (var i = 0; i <= hours; i++){
+      var t = t0 + i*H, xx = x(t);
+      s += '<line class="tick" x1="' + xx + '" y1="4" x2="' + xx + '" y2="44"/>';
+      if (i % step === 0) s += '<text x="' + xx + '" y="58" text-anchor="middle">' + pad(new Date(t).getHours()) + '</text>';
+    }
+    s += '<line class="axis" x1="' + P + '" y1="44" x2="' + (W - P) + '" y2="44"/>';
+    s += '<line class="now" x1="' + x(now) + '" y1="2" x2="' + x(now) + '" y2="46"/>';
+    es.forEach(function(e){
+      s += e.kind === 'drink'
+        ? '<circle class="dot-d" cx="' + x(e.t) + '" cy="16" r="5"/>'
+        : '<circle class="dot-w" cx="' + x(e.t) + '" cy="32" r="4"/>';
+    });
+    s += '</svg><div class="legend"><span class="lg-d">Juoma</span><span class="lg-w">Vesi</span></div>';
+    return s;
+  }
+  function stat(k, v, small){
+    return '<div class="stat"><span class="k">' + k + '</span><span class="v">' + esc(v) + (small ? ' <small>' + esc(small) + '</small>' : '') + '</span></div>';
+  }
+
+  /* ---------- storage status ---------- */
+  var LONG = {
+    account:'Tiedot tallentuvat tilillesi ja lisäksi tämän selaimen muistiin. Ne säilyvät, vaikka sulkisit sovelluksen tai vaihtaisit laitetta.',
+    browser:'Tiedot tallentuvat tämän selaimen muistiin ja säilyvät, kun avaat sivun uudelleen samalla laitteella ja selaimella. Yksityinen selaus tai selaimen tietojen tyhjennys pyyhkii ne, joten ota välillä varmuuskopio.',
+    connecting:'Yhdistetään tilin tallennukseen. Sillä välin tiedot tallentuvat tämän selaimen muistiin.',
+    error:'Tilille tallennus ei juuri nyt onnistu. Tiedot ovat tallessa tämän selaimen muistissa, ja tallennusta yritetään uudelleen seuraavasta kirjauksesta.',
+    none:'Tämä selain ei tallenna tietoja, joten ne katoavat kun suljet sivun. Ota varmuuskopio tai avaa sivu tavallisessa selaimessa (ei yksityistä selausta).'
+  };
+  function storeInfo(){
+    if (mode === 'account') return { cls:'ok', short: saving ? 'Tallennetaan…' : 'Tallessa tililläsi', long: LONG.account };
+    if (!lsOk) return { cls:'warn', short:'Ei tallennu, ota varmuuskopio', long: LONG.none };
+    if (saving) return { cls:'', short:'Tallennetaan…', long: LONG.connecting };
+    return { cls:'', short:'Tallessa tähän selaimeen', long: LONG[mode] || LONG.browser };
+  }
+  function renderStore(){
+    var s = storeInfo();
+    $('storePill').className = 'store' + (s.cls ? ' ' + s.cls : '');
+    $('storeShort').textContent = s.short;
+    $('storeLong').textContent = s.long;
+    $('dlBtn').hidden = !standalone;
+  }
+  function setMode(m){ mode = m; renderStore(); }
+  function setSaving(b){ saving = b; renderStore(); }
+
+  /* ---------- render ---------- */
+  function render(){
+    var d = drinks(), w = waters(), n = d.length, now = Date.now();
+    var date = fmtDate(state.startedAt);
+    $('dateLabel').textContent = date;
+    $('logDate').textContent = date;
+    $('count').textContent = n;
+    $('countUnit').textContent = n === 1 ? 'juoma' : 'juomaa';
+    $('rank').textContent = rankFor(n);
+    $('tally').innerHTML = tally(n, justAdded ? n - 1 : -1);
+
+    var types = DEFAULT_TYPES.concat(state.customTypes);
+    if (state.sel && types.indexOf(state.sel) === -1) types.push(state.sel);
+    $('chips').innerHTML = types.map(function(t){
+      return '<button type="button" class="chip" data-type="' + esc(t) + '" aria-pressed="' + (state.sel === t) + '">' + esc(t) + '</button>';
+    }).join('') + '<button type="button" class="chip ghost" id="otherChip" aria-expanded="' + (!$('otherForm').hidden) + '">Muu…</button>';
+    $('addWhat').textContent = state.sel || 'ilman tietoa';
+    $('addDrink').setAttribute('aria-label', 'Lisää juoma' + (state.sel ? ': ' + state.sel : ''));
+
+    var pace = n ? n / Math.max((now - d[0].t) / H, 1) : null;
+    var ago = n ? fmtAgo(now - d[n-1].t) : null;
+    var fav = favorite(d);
+    $('stats').innerHTML = [
+      stat('Tahti', pace !== null ? pace.toFixed(1).replace('.', ',') : '–', pace !== null ? 'juomaa / h' : ''),
+      stat('Edellinen', ago || '–', ago ? 'sitten' : ''),
+      stat('Vesi', String(w.length), w.length === 1 ? 'lasi' : 'lasia'),
+      stat('Suosikki', fav ? fav.name : '–', fav ? '×' + fav.count : '')
+    ].join('');
+
+    $('timeline').innerHTML = timeline(now);
+
+    var on = unlocked();
+    $('badgeCount').textContent = Object.keys(on).length + ' / ' + BADGES.length;
+    $('badges').innerHTML = BADGES.map(function(b){
+      return '<div class="badge' + (on[b.id] ? ' on' : '') + '"><b>' + (on[b.id] ? '● ' : '○ ') + esc(b.name) + '</b><span>' + esc(b.desc) + '</span></div>';
+    }).join('');
+
+    var ord = {}, k = 0;
+    state.entries.forEach(function(e){ if (e.kind === 'drink') ord[e.id] = ++k; });
+    var rows = state.entries.slice().reverse().map(function(e){
+      var water = e.kind === 'water';
+      var label = water ? 'Vesi' : (e.type || 'ei tietoa');
+      var none = !water && !e.type;
+      return '<li class="row' + (water ? ' is-water' : '') + '">' +
+        '<span class="no">' + (water ? '·' : '#' + ord[e.id]) + '</span>' +
+        '<span class="tm">' + fmtTime(e.t) + '</span>' +
+        '<span class="ty' + (none ? ' none' : '') + '">' + esc(label) + '</span>' +
+        '<button type="button" class="del" data-id="' + esc(e.id) + '" aria-label="Poista ' + esc(label) + ' klo ' + fmtTime(e.t) + '">×</button></li>';
+    });
+    $('log').innerHTML = rows.length ? rows.join('') : '<li class="empty">Kuitti on tyhjä. Ensimmäinen +1 aloittaa illan.</li>';
+    $('receiptTotal').innerHTML = '<span>Yhteensä</span><span>' + n + ' ' + (n === 1 ? 'juoma' : 'juomaa') + ' · vesi ' + w.length + '</span>';
+
+    var hs = state.history;
+    $('histSec').hidden = !hs.length;
+    $('histCount').textContent = hs.length ? String(hs.length) : '';
+    $('hist').innerHTML = hs.map(function(h, i){
+      var hd = drinksIn(h.entries), hw = watersIn(h.entries), hf = favorite(hd);
+      var first = h.entries[0].t, last = h.entries[h.entries.length-1].t;
+      return '<li class="hrow"><div><b>' + fmtDate(h.startedAt) + '</b> <span class="sub">' +
+        hd.length + ' ' + (hd.length === 1 ? 'juoma' : 'juomaa') + ' · vesi ' + hw.length + (hf ? ' · ' + esc(hf.name) : '') +
+        ' · klo ' + fmtTime(first) + '–' + fmtTime(last) + '</span></div>' +
+        '<button type="button" class="link-btn" data-i="' + i + '" aria-label="Palauta ilta ' + fmtDate(h.startedAt) + '">Palauta</button></li>';
+    }).join('');
+
+    renderStore();
+    justAdded = false;
+  }
+
+  function bump(){ var el = $('count'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  function buzz(){ try { if (navigator.vibrate) navigator.vibrate(12); } catch(e){} }
+
+  function showToast(msg, undo){
+    $('toastMsg').textContent = msg;
+    undoFn = undo || null;
+    $('toastUndo').hidden = !undo;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+  function hideToast(){ $('toast').hidden = true; undoFn = null; }
+
+  /* ---------- actions ---------- */
+  function removeById(id){
+    var i = state.entries.findIndex(function(e){ return e.id === id; });
+    if (i > -1){ state.entries.splice(i, 1); commit(); }
+  }
+  function addDrink(){
+    var before = unlocked();
+    var e = { id:newId(), t:Date.now(), kind:'drink', type:state.sel || null };
+    state.entries.push(e);
+    justAdded = true;
+    commit(); bump(); buzz();
+    showToast('+1' + (e.type ? ' ' + e.type : '') + ', juoma #' + drinks().length + gainedText(before), function(){ removeById(e.id); });
+  }
+  function addWater(){
+    var before = unlocked();
+    var e = { id:newId(), t:Date.now(), kind:'water', type:'Vesi' };
+    state.entries.push(e);
+    commit(); buzz();
+    showToast('+1 vesi' + gainedText(before), function(){ removeById(e.id); });
+  }
+  function deleteEntry(id){
+    var i = state.entries.findIndex(function(e){ return e.id === id; });
+    if (i < 0) return;
+    var removed = state.entries.splice(i, 1)[0];
+    commit();
+    var label = removed.kind === 'water' ? 'vesi' : (removed.type || 'juoma');
+    showToast('Poistettu: ' + label + ' klo ' + fmtTime(removed.t), function(){
+      state.entries = unionEntries(state.entries, [removed]);
+      commit();
+    });
+  }
+  function startNewNight(){
+    var prev = clone(state);
+    var archived = state.entries.length > 0;
+    addToHistory(state.history, currentNight());
+    state.history = sortHist(state.history);
+    state.entries = []; state.startedAt = Date.now();
+    commit();
+    showToast(archived ? 'Ilta siirtyi arkistoon, uusi ilta alkoi' : 'Uusi ilta alkoi', function(){ state = normalize(prev); commit(); });
+  }
+  function restoreNight(i){
+    var h = state.history[i]; if (!h) return;
+    var prev = clone(state);
+    state.history.splice(i, 1);
+    var moved = state.entries.length > 0;
+    addToHistory(state.history, currentNight());
+    state.history = sortHist(state.history);
+    state.entries = h.entries; state.startedAt = h.startedAt;
+    commit();
+    showToast('Ilta ' + fmtDate(h.startedAt) + ' palautettu' + (moved ? ', nykyinen arkistoon' : ''), function(){ state = normalize(prev); commit(); });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ---------- backup ---------- */
+  function backupText(){ return JSON.stringify({ app:'juomalaskuri', v:2, savedAt:new Date().toISOString(), state:state }); }
+  function showManualCopy(txt){
+    var ta = $('backupOut'); ta.value = txt; ta.hidden = false; ta.focus(); ta.select();
+    showToast('Kopioi teksti kentästä ja tallenna se esim. viestiksi itsellesi');
+  }
+  function copyBackup(){
+    var txt = backupText(), p = null;
+    try { p = navigator.clipboard && navigator.clipboard.writeText(txt); } catch(e){ p = null; }
+    if (p && p.then){
+      p.then(function(){ $('backupOut').hidden = true; showToast('Varmuuskopio kopioitu. Tallenna se esim. viestiksi itsellesi.'); },
+             function(){ showManualCopy(txt); });
+    } else showManualCopy(txt);
+  }
+  function downloadBackup(){
+    try {
+      var blob = new Blob([backupText()], { type:'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'juomalaskuri-varmuuskopio-' + ymd(Date.now()) + '.json';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    } catch(e){ copyBackup(); }
+  }
+  function restoreFromText(txt){
+    var obj = null;
+    try { obj = JSON.parse(txt); } catch(e){}
+    var ns = obj ? normalize(obj.state || obj) : null;
+    if (!ns){ $('restoreMsg').textContent = 'Tätä ei voitu lukea. Tarkista, että mukana on koko varmuuskopio.'; return; }
+    var prev = clone(state);
+    if (state.startedAt === ns.startedAt) ns.entries = unionEntries(ns.entries, state.entries);
+    else addToHistory(ns.history, currentNight());
+    state.history.forEach(function(h){
+      if (h.startedAt === ns.startedAt) ns.entries = unionEntries(ns.entries, h.entries);
+      else addToHistory(ns.history, h);
+    });
+    ns.history = sortHist(ns.history);
+    state.customTypes.forEach(function(t){ if (ns.customTypes.indexOf(t) === -1) ns.customTypes.push(t); });
+    ns.customTypes = ns.customTypes.slice(-20);
+    state = ns;
+    $('restoreIn').value = ''; $('restoreMsg').textContent = '';
+    $('restorePanel').hidden = true; $('restoreBtn').setAttribute('aria-expanded','false');
+    commit();
+    showToast('Varmuuskopio palautettu', function(){ state = normalize(prev); commit(); });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ---------- events ---------- */
+  function renderResetIdle(){ $('resetBox').innerHTML = '<button id="resetBtn" type="button" class="link-btn">Aloita uusi ilta</button>'; }
+
+  $('addDrink').addEventListener('click', addDrink);
+  $('addWater').addEventListener('click', addWater);
+  $('toastUndo').addEventListener('click', function(){ var f = undoFn; hideToast(); if (f) f(); });
+  $('log').addEventListener('click', function(ev){ var b = ev.target.closest('.del'); if (b) deleteEntry(b.getAttribute('data-id')); });
+  $('hist').addEventListener('click', function(ev){ var b = ev.target.closest('button[data-i]'); if (b) restoreNight(Number(b.getAttribute('data-i'))); });
+  $('storePill').addEventListener('click', function(){ $('tallennus').scrollIntoView({ behavior:'smooth', block:'start' }); });
+  $('copyBtn').addEventListener('click', copyBackup);
+  $('dlBtn').addEventListener('click', downloadBackup);
+  $('restoreBtn').addEventListener('click', function(){
+    var p = $('restorePanel'); p.hidden = !p.hidden;
+    $('restoreBtn').setAttribute('aria-expanded', String(!p.hidden));
+    if (!p.hidden) $('restoreIn').focus();
+  });
+  $('restoreGo').addEventListener('click', function(){ restoreFromText($('restoreIn').value); });
+  $('restoreFile').addEventListener('change', function(ev){
+    var f = ev.target.files && ev.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function(){ restoreFromText(String(r.result || '')); };
+    r.onerror = function(){ $('restoreMsg').textContent = 'Tiedostoa ei voitu lukea.'; };
+    r.readAsText(f);
+    ev.target.value = '';
+  });
+
+  $('chips').addEventListener('click', function(ev){
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.id === 'otherChip'){
+      var f = $('otherForm'); f.hidden = !f.hidden; render();
+      if (!f.hidden) $('otherInput').focus();
+      return;
+    }
+    var t = b.getAttribute('data-type');
+    state.sel = state.sel === t ? null : t;
+    commit();
+  });
+  $('otherForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var v = clip($('otherInput').value);
+    if (!v) return;
+    var all = DEFAULT_TYPES.concat(state.customTypes);
+    var hit = all.find(function(t){ return t.toLowerCase() === v.toLowerCase(); });
+    if (!hit){ state.customTypes.push(v); if (state.customTypes.length > 20) state.customTypes.shift(); }
+    state.sel = hit || v;
+    $('otherInput').value = '';
+    $('otherForm').hidden = true;
+    commit();
+  });
+  $('resetBox').addEventListener('click', function(ev){
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.id === 'resetBtn'){
+      $('resetBox').innerHTML = '<span class="confirm-q">Nykyinen ilta siirtyy Aiemmat illat -listaan. Aloitetaanko uusi?</span><button id="resetYes" type="button" class="link-btn danger">Aloita uusi ilta</button><button id="resetNo" type="button" class="link-btn">Peru</button>';
+      $('resetYes').focus();
+    } else if (b.id === 'resetNo'){
+      renderResetIdle();
+    } else if (b.id === 'resetYes'){
+      renderResetIdle();
+      startNewNight();
+    }
+  });
+
+  /* ---------- account sync (Claude artifact store; private per viewer) ---------- */
+  function scheduleRemote(){ if (!ref) return; clearTimeout(writeTimer); writeTimer = setTimeout(flush, 400); }
+  function writeOnce(){ return ref.set(clone(state)); }
+  function flush(){
+    if (!ref) return;
+    if (writing){ again = true; return; }
+    writing = true; setSaving(true);
+    writeOnce().then(function(){ mode = 'account'; }, function(e){
+      var code = e && e.code;
+      if (code === 'unavailable'){
+        return wait(600 + Math.random()*900).then(writeOnce).then(function(){ mode = 'account'; }, function(){ mode = 'error'; });
+      }
+      if (code === 'invalid_argument' || code === 'revoked' || code === 'not_granted' || code === 'capability_disabled' || code === 'capability_removed'){
+        ref = null; mode = 'browser'; return;
+      }
+      mode = 'error';
+    }).then(function(){
+      writing = false; setSaving(false);
+      if (again && ref){ again = false; flush(); }
+    });
+  }
+  function connect(tries){
+    var c = window.claude;
+    if (!c || typeof c.use !== 'function'){
+      if (tries < 10) setTimeout(function(){ connect(tries + 1); }, 200);
+      else { standalone = true; setMode('browser'); }
+      return;
+    }
+    setMode('connecting');
+    var loadTimer = setTimeout(function(){ if (mode === 'connecting') setMode('browser'); }, 10000);
+    function giveUp(){ clearTimeout(loadTimer); ref = null; setMode('browser'); }
+    Promise.all([c.use('db'), c.use('user')]).then(function(res){
+      var db = res[0], user = res[1];
+      if (!db || !user) return giveUp();
+      return Promise.all([user.id(), typeof user.can === 'function' ? user.can('data.write') : null]).then(function(r){
+        var uid = r[0], canWrite = r[1];
+        if (!uid || canWrite === false) return giveUp();
+        ref = db.doc('data/users/' + uid + '/ilta');
+        ref.onSnapshot(function(snap){
+          var md = snap.metadata || {};
+          if (!md.fromCache) clearTimeout(loadTimer);
+          if (md.hasPendingWrites) return;
+          if (snap.exists){
+            var remote = normalize(snap.data());
+            if (remote){
+              if (remote.updatedAt > state.updatedAt){ state = remote; saveLocal(); render(); }
+              else if (remote.updatedAt < state.updatedAt){ scheduleRemote(); }
+            }
+          } else if (!md.fromCache && state.updatedAt > 0){
+            scheduleRemote();
+          }
+          if (!md.fromCache && !writing && ref) setMode('account');
+        }, giveUp);
+      });
+    }).catch(giveUp);
+  }
+
+  function start(data){
+    var fromHot = normalize(data && data.state);
+    var local = loadLocal();
+    var pick = [fromHot, local].filter(Boolean).sort(function(a,b){ return b.updatedAt - a.updatedAt; })[0];
+    if (pick) state = pick;
+    renderResetIdle();
+    render();
+    connect(0);
+    setInterval(function(){ if (!document.hidden) render(); }, 30000);
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) render(); });
+  }
+
+  var hot = window.claude && window.claude.hot;
+  try { if (hot && hot.snapshot) hot.snapshot(function(){ return { state: state }; }); } catch(e){}
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>
