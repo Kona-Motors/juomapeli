@@ -133,6 +133,46 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(448px,calc(100% - 32px));display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--text);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:.9375rem;font-weight:500}
 #toastUndo{flex:none;background:none;border:0;color:var(--bg);font:700 .9375rem var(--font-body);text-decoration:underline;padding:8px 10px;border-radius:8px}
 
+.room{display:flex;flex-direction:column;gap:12px}
+.room h2{margin:0}
+.room-box{display:flex;flex-direction:column;gap:12px}
+.room-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px 12px;flex-wrap:wrap}
+.room-title{font-family:var(--font-display);font-weight:700;font-size:1.7rem;line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}
+.room-code{font:500 .875rem var(--font-mono);color:var(--muted);letter-spacing:.08em}
+.room-code b{color:var(--amber);font-weight:500;letter-spacing:.18em}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:.8125rem;color:var(--muted)}
+.input{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;width:100%}
+.input::placeholder{color:var(--muted)}
+.input.code{font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.2em}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.9375rem;line-height:1.4}
+.check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--amber);flex:none}
+.join-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.btn-solid{font:700 .9375rem var(--font-body);background:var(--amber);color:var(--bg);border:0;border-radius:12px;padding:10px 18px;min-height:44px}
+.btn-solid:disabled,.link-btn:disabled{opacity:.45}
+.or{font-size:.8125rem;color:var(--muted);text-align:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{font:500 .875rem var(--font-body);color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px}
+.tab[aria-selected="true"]{background:var(--amber);border-color:var(--amber);color:var(--bg);font-weight:700}
+.board{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.brow{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--surface);border-radius:12px;padding:10px 12px}
+.brow.me{box-shadow:inset 0 0 0 1px var(--amber)}
+.brow .pos{font-family:var(--font-display);font-weight:700;font-size:1.35rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.brow.top .pos{color:var(--amber)}
+.brow .who{min-width:0}
+.brow .who b{display:block;font-weight:700;overflow-wrap:anywhere}
+.brow .who span{display:block;font-size:.8125rem;color:var(--muted);line-height:1.35}
+.brow .score{font-family:var(--font-display);font-weight:900;font-size:2rem;line-height:1;font-variant-numeric:tabular-nums}
+.brow .score.w{color:var(--water)}
+.room-total{font-size:.875rem;color:var(--muted)}
+.feed{list-style:none;margin:0;padding:0;font-family:var(--font-mono);font-size:.8125rem;border-top:1px dashed var(--line)}
+.feed li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.feed .tm{color:var(--muted)}
+.feed .is-w{color:var(--water)}
+.feed .is-h{color:var(--amber)}
+.room-msg{margin:0;font-size:.875rem;color:var(--amber)}
+.home-btn{align-self:flex-start}
+
 @media (prefers-reduced-motion:reduce){
   .tally line.new{animation:none;stroke-dashoffset:0}
   .count.bump{animation:none}
@@ -167,6 +207,52 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
     <div class="actions">
       <button id="addDrink" class="btn-main" type="button"><span class="plus">+1</span><span class="what" id="addWhat">ilman tietoa</span></button>
       <button id="addWater" class="btn-water" type="button" aria-label="Lisää lasi vettä"><span class="plus">+1</span><span class="what">Vesi</span></button>
+    </div>
+    <button id="homeBtn" type="button" class="link-btn home-btn">Olen kotona</button>
+  </section>
+
+  <section id="room" class="room" aria-labelledby="roomH">
+    <h2 id="roomH"><span>Porukka</span><span id="roomSync"></span></h2>
+    <div id="roomJoin" class="room-box">
+      <p class="hint">Pelatkaa samaa peliä: yksi luo porukan, muut liittyvät sen koodilla. Tämän illan juomasi tulevat mukaan.</p>
+      <div class="field">
+        <label for="pName">Nimesi</label>
+        <input id="pName" class="input" maxlength="24" autocomplete="nickname" placeholder="Esim. Juho">
+      </div>
+      <label class="check" for="waiver"><input type="checkbox" id="waiver"><span>Pelaan täysin omalla vastuullani, eikä kukaan ole osallisena mihinkään.</span></label>
+      <div class="field">
+        <label for="joinCode">Porukan koodi</label>
+        <div class="join-row">
+          <input id="joinCode" class="input code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+          <button id="joinBtn" type="button" class="btn-solid">Liity</button>
+        </div>
+      </div>
+      <div class="or">tai</div>
+      <div class="join-row">
+        <input id="newRoomName" class="input" maxlength="40" placeholder="Porukan nimi, esim. Pikkujoulut" aria-label="Uuden porukan nimi">
+        <button id="createBtn" type="button" class="link-btn">Luo porukka</button>
+      </div>
+      <p id="roomMsg" class="room-msg" role="status"></p>
+    </div>
+    <div id="roomView" class="room-box" hidden>
+      <div class="room-head">
+        <span id="roomTitle" class="room-title"></span>
+        <span class="room-code">KOODI <b id="roomCode"></b></span>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Järjestä tulostaulu">
+        <button type="button" class="tab" role="tab" data-tab="drinks" aria-selected="true">Juomat</button>
+        <button type="button" class="tab" role="tab" data-tab="badges" aria-selected="false">Saavutukset</button>
+        <button type="button" class="tab" role="tab" data-tab="water" aria-selected="false">Vesi</button>
+      </div>
+      <ol id="board" class="board"></ol>
+      <div id="roomTotal" class="room-total"></div>
+      <p id="roomErr" class="room-msg" role="status"></p>
+      <h2>Tapahtumat</h2>
+      <ul id="feed" class="feed"></ul>
+      <div class="btns">
+        <button id="shareCode" type="button" class="link-btn">Jaa koodi</button>
+        <button id="leaveBtn" type="button" class="link-btn">Poistu porukasta</button>
+      </div>
     </div>
   </section>
 
@@ -229,7 +315,10 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
 (function(){
   'use strict';
   var KEY = 'juomalaskuri.v1';
-  var DEFAULT_TYPES = ['Olut','Siideri','Lonkero','Viini','Shotti','Drinkki'];
+  var ROOM_KEY = 'juomalaskuri.room.v1';
+  var NAME_KEY = 'juomalaskuri.name';
+  var API = location.hostname === 'drinks.kona-motors.fi' ? '' : 'https://drinks.kona-motors.fi';
+  var DEFAULT_TYPES = ['Olut','Siideri','Lonkero','Glögi','Viini','Shotti','Drinkki'];
   var DAYS = ['Su','Ma','Ti','Ke','To','Pe','La'];
   var H = 3600000, MIN = 60000, MAX_NIGHTS = 30;
 
@@ -259,7 +348,7 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
     }).sort(function(a,b){ return a.t - b.t; });
   }
   function sortHist(h){ return h.sort(function(a,b){ return b.startedAt - a.startedAt; }).slice(0, MAX_NIGHTS); }
-  function fresh(){ return { v:2, startedAt:Date.now(), entries:[], history:[], customTypes:[], sel:null, updatedAt:0 }; }
+  function fresh(){ return { v:2, startedAt:Date.now(), entries:[], history:[], customTypes:[], sel:null, homeAt:null, updatedAt:0 }; }
   function normalize(s){
     if (!s || typeof s !== 'object' || !Array.isArray(s.entries)) return null;
     var entries = normEntries(s.entries);
@@ -280,6 +369,7 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
       history: sortHist(history),
       customTypes: (Array.isArray(s.customTypes) ? s.customTypes : []).map(clip).filter(Boolean).slice(-20),
       sel: clip(s.sel),
+      homeAt: typeof s.homeAt === 'number' ? s.homeAt : null,
       updatedAt: typeof s.updatedAt === 'number' ? s.updatedAt : 0
     };
   }
@@ -316,6 +406,7 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
     saveLocal();
     if (state.entries.length) askPersist();
     scheduleRemote();
+    if (room){ room.dirty = true; saveRoom(); schedulePush(); }
     render();
   }
 
@@ -340,13 +431,31 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
     { id:'tahti', name:'Tasainen tahti', desc:'4+ juomaa, aina vähintään 20 min väliä',
       test:function(d){ if (d.length < 4) return false; for (var i = 1; i < d.length; i++){ if (d[i].t - d[i-1].t < 20*MIN) return false; } return true; } },
     { id:'kirjanpitaja', name:'Kirjanpitäjä', desc:'5+ juomaa, jokaiseen merkitty mitä joit',
-      test:function(d){ return d.length >= 5 && d.every(function(e){ return !!e.type; }); } }
+      test:function(d){ return d.length >= 5 && d.every(function(e){ return !!e.type; }); } },
+    { id:'sommelier', name:'Sommelier', desc:'Viisi eri juomaa',
+      test:function(d){ return distinctTypes(d) >= 5; } },
+    { id:'glogi', name:'Glögikausi', desc:'Kirjasit glögin',
+      test:function(d){ return d.some(function(e){ return e.type && /gl[öo]gi/i.test(e.type); }); } },
+    { id:'vesiputous', name:'Vesiputous', desc:'Viisi lasia vettä',
+      test:function(d,w){ return w.length >= 5; } },
+    { id:'yokukkuja', name:'Yökukkuja', desc:'Kirjaus puolenyön jälkeen',
+      test:function(d,w){ return d.concat(w).some(function(e){ return new Date(e.t).getHours() < 5; }); } },
+    { id:'maraton', name:'Maratoonari', desc:'Ilta yli 5 h, tahti alle 1,5 juomaa tunnissa',
+      test:function(d){ if (d.length < 3) return false; var span = (d[d.length-1].t - d[0].t) / H; return span >= 5 && d.length / span < 1.5; } },
+    { id:'kotona', name:'Kotona', desc:'Painoit Olen kotona -nappia',
+      test:function(d,w,c){ return !!(c && c.homeAt) && d.length >= 1; } },
+    { id:'porukka', name:'Porukassa', desc:'Liityit porukkaan',
+      test:function(d,w,c){ return !!(c && c.inRoom); } },
+    { id:'avaaja', name:'Avaaja', desc:'Porukan ensimmäinen juoma',
+      test:function(d,w,c){ return !!(c && c.first); } }
   ];
-  function unlocked(){
-    var d = drinks(), w = waters(), set = {};
-    BADGES.forEach(function(b){ if (b.test(d,w)) set[b.id] = true; });
+  function distinctTypes(d){ var s = {}; d.forEach(function(e){ if (e.type) s[e.type.toLowerCase()] = 1; }); return Object.keys(s).length; }
+  function badgesFor(list, ctx){
+    var d = drinksIn(list), w = watersIn(list), set = {};
+    BADGES.forEach(function(b){ if (b.test(d, w, ctx)) set[b.id] = true; });
     return set;
   }
+  function unlocked(){ return badgesFor(state.entries, myCtx()); }
   function gainedText(before){
     var after = unlocked();
     var g = BADGES.filter(function(b){ return after[b.id] && !before[b.id]; }).map(function(b){ return b.name; });
@@ -505,7 +614,10 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
         '<button type="button" class="link-btn" data-i="' + i + '" aria-label="Palauta ilta ' + fmtDate(h.startedAt) + '">Palauta</button></li>';
     }).join('');
 
+    $('homeBtn').textContent = state.homeAt ? 'Kotona klo ' + fmtTime(state.homeAt) + ' · peru' : 'Olen kotona';
+
     renderStore();
+    renderRoom();
     justAdded = false;
   }
 
@@ -558,7 +670,7 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
     var archived = state.entries.length > 0;
     addToHistory(state.history, currentNight());
     state.history = sortHist(state.history);
-    state.entries = []; state.startedAt = Date.now();
+    state.entries = []; state.startedAt = Date.now(); state.homeAt = null;
     commit();
     showToast(archived ? 'Ilta siirtyi arkistoon, uusi ilta alkoi' : 'Uusi ilta alkoi', function(){ state = normalize(prev); commit(); });
   }
@@ -684,6 +796,234 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
     }
   });
 
+  /* ---------- porukka (multiplayer via drinks.kona-motors.fi) ---------- */
+  var room = loadRoom();
+  var roomData = null, roomTab = 'drinks', roomErr = '', lastOk = 0;
+  var pollTimer = null, pushTimer = null, pushing = false, pushAgain = false, leaveArmed = null;
+
+  function loadRoom(){
+    try { var r = JSON.parse(localStorage.getItem(ROOM_KEY) || 'null'); return r && r.code && r.playerId && r.token ? r : null; }
+    catch(e){ return null; }
+  }
+  function saveRoom(){
+    try { if (room) localStorage.setItem(ROOM_KEY, JSON.stringify(room)); else localStorage.removeItem(ROOM_KEY); } catch(e){}
+  }
+  function rid(n){
+    var a = new Uint8Array(n);
+    try { crypto.getRandomValues(a); } catch(e){ for (var i = 0; i < n; i++) a[i] = Math.floor(Math.random()*256); }
+    return Array.prototype.map.call(a, function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function api(method, path, body, token){
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var to = setTimeout(function(){ if (ctl) ctl.abort(); }, 9000);
+    var headers = {};
+    if (body) headers['content-type'] = 'application/json';
+    if (token) headers.authorization = 'Bearer ' + token;
+    return fetch(API + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
+      .then(function(res){
+        return res.json().catch(function(){ return {}; }).then(function(j){
+          if (!res.ok){ var e = new Error(j.error || ('Virhe ' + res.status)); e.status = res.status; throw e; }
+          return j;
+        });
+      })
+      .then(function(j){ clearTimeout(to); return j; }, function(e){ clearTimeout(to); throw e; });
+  }
+  function netText(e){ return e && e.status ? e.message : 'Palvelimeen ei saatu yhteyttä. Yritä hetken päästä.'; }
+
+  // Entries this phone shares with the room: tonight's, including any archived by mistake since the room opened.
+  function roomEntries(){
+    var ws = room ? (room.windowStart || 0) : 0;
+    var hist = [];
+    state.history.forEach(function(h){ h.entries.forEach(function(e){ if (e.t >= ws) hist.push(e); }); });
+    return unionEntries(state.entries.filter(function(e){ return e.t >= ws; }), hist);
+  }
+  function mergedPlayers(){
+    if (!room) return [];
+    var list = roomData && Array.isArray(roomData.players) ? roomData.players.slice() : [];
+    var mine = { id: room.playerId, name: room.playerName, entries: roomEntries(), homeAt: state.homeAt };
+    var i = list.findIndex(function(p){ return p.id === room.playerId; });
+    if (i > -1) list[i] = mine; else list.push(mine);
+    return list;
+  }
+  function firstDrinker(players){
+    var best = null, bt = Infinity;
+    players.forEach(function(p){ (p.entries || []).forEach(function(e){ if (e.kind === 'drink' && e.t < bt){ bt = e.t; best = p.id; } }); });
+    return best;
+  }
+  function myCtx(){
+    var first = false;
+    if (room && roomData) first = firstDrinker(mergedPlayers()) === room.playerId;
+    return { homeAt: state.homeAt, inRoom: !!room, first: first };
+  }
+
+  function schedulePush(){ if (!room) return; clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, 700); }
+  function pushNow(){
+    if (!room) return;
+    if (pushing){ pushAgain = true; return; }
+    pushing = true;
+    var r = room;
+    api('PUT', '/api/rooms/' + r.code + '/players/' + r.playerId, { name: r.playerName, entries: roomEntries(), homeAt: state.homeAt }, r.token)
+      .then(function(d){ if (room === r){ room.dirty = false; saveRoom(); gotRoom(d); } },
+            function(e){ if (room === r) roomFail(e); })
+      .then(function(){ pushing = false; if (pushAgain){ pushAgain = false; pushNow(); } });
+  }
+  function poll(){
+    if (!room || document.hidden) return;
+    if (room.dirty){ pushNow(); return; }
+    var r = room;
+    api('GET', '/api/rooms/' + r.code).then(function(d){ if (room === r) gotRoom(d); }, function(e){ if (room === r) roomFail(e); });
+  }
+  function startPolling(){ clearInterval(pollTimer); pollTimer = setInterval(poll, 10000); poll(); }
+  function gotRoom(d){
+    roomData = d; roomErr = ''; lastOk = Date.now();
+    if (room && d && d.name && room.name !== d.name){ room.name = d.name; saveRoom(); }
+    render();
+  }
+  function roomFail(e){
+    roomErr = e && e.status === 404
+      ? 'Porukkaa ei enää löydy palvelimelta. Voit poistua ja luoda uuden.'
+      : 'Ei yhteyttä porukkaan. Juomasi tallentuvat puhelimeen ja lähtevät, kun yhteys palaa.';
+    renderRoom();
+  }
+  function joinWith(data, name){
+    room = { code: data.code, name: data.name, playerId: 'p_' + rid(8), token: rid(16), playerName: name, windowStart: data.createdAt - 12*H, dirty: true };
+    saveRoom();
+    roomData = data; roomErr = ''; roomTab = 'drinks';
+    $('roomMsg').textContent = '';
+    render();
+    pushNow();
+    startPolling();
+    showToast('Liityit porukkaan ' + (data.name || data.code));
+    try { $('room').scrollIntoView({ behavior:'smooth', block:'start' }); } catch(e){}
+  }
+  function joinReady(){
+    var name = clip($('pName').value);
+    if (!name){ $('roomMsg').textContent = 'Kirjoita ensin nimesi.'; $('pName').focus(); return null; }
+    if (!$('waiver').checked){ $('roomMsg').textContent = 'Kuittaa ensin, että pelaat omalla vastuullasi.'; return null; }
+    try { localStorage.setItem(NAME_KEY, name); } catch(e){}
+    return name;
+  }
+  function setBusy(b){ $('joinBtn').disabled = b; $('createBtn').disabled = b; }
+
+  function renderRoom(){
+    var joined = !!room;
+    $('roomJoin').hidden = joined;
+    $('roomView').hidden = !joined;
+    if (!joined){ $('roomSync').textContent = ''; return; }
+    $('roomTitle').textContent = room.name || 'Porukka';
+    $('roomCode').textContent = room.code;
+    $('roomSync').textContent = roomErr ? 'Ei yhteyttä' : (lastOk ? 'Päivitetty ' + fmtTime(lastOk) : 'Yhdistetään…');
+    $('roomErr').textContent = roomErr;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){ t.setAttribute('aria-selected', String(t.getAttribute('data-tab') === roomTab)); });
+    if (!roomData){
+      $('board').innerHTML = '<li class="empty">Haetaan porukkaa…</li>';
+      $('roomTotal').textContent = ''; $('feed').innerHTML = '';
+      return;
+    }
+    var now = Date.now();
+    var players = mergedPlayers();
+    var firstId = firstDrinker(players);
+    var rows = players.map(function(p){
+      var es = p.entries || [];
+      var d = drinksIn(es), w = watersIn(es);
+      var b = Object.keys(badgesFor(es, { homeAt: p.homeAt, inRoom: true, first: p.id === firstId })).length;
+      return { p: p, drinks: d.length, water: w.length, badges: b, last: d.length ? d[d.length-1].t : 0, fav: favorite(d) };
+    });
+    var key = roomTab;
+    rows.sort(function(a, b){ return (b[key] - a[key]) || (b.drinks - a.drinks) || String(a.p.name).localeCompare(String(b.p.name), 'fi'); });
+    var pos = 0, prev = null;
+    $('board').innerHTML = rows.map(function(r, i){
+      if (prev === null || r[key] !== prev) pos = i + 1;
+      prev = r[key];
+      var me = r.p.id === room.playerId;
+      var bits = [r.drinks + (r.drinks === 1 ? ' juoma' : ' juomaa'), 'vesi ' + r.water, r.badges + '/' + BADGES.length + ' saavutusta'];
+      if (r.fav) bits.push(esc(r.fav.name));
+      if (r.p.homeAt) bits.push('kotona');
+      else if (r.last){ var ago = fmtAgo(now - r.last); bits.push('edellinen ' + (ago === 'juuri' ? 'juuri nyt' : ago + ' sitten')); }
+      var score = key === 'drinks' ? r.drinks : key === 'water' ? r.water : r.badges;
+      return '<li class="brow' + (me ? ' me' : '') + (pos === 1 ? ' top' : '') + '">' +
+        '<span class="pos">' + pos + '</span>' +
+        '<span class="who"><b>' + esc(r.p.name || 'Nimetön') + (me ? ' (sinä)' : '') + '</b><span>' + bits.join(' · ') + '</span></span>' +
+        '<span class="score' + (key === 'water' ? ' w' : '') + '">' + score + '</span></li>';
+    }).join('');
+    var sumD = 0, sumW = 0;
+    rows.forEach(function(r){ sumD += r.drinks; sumW += r.water; });
+    $('roomTotal').textContent = 'Porukka yhteensä ' + sumD + ' juomaa · vesi ' + sumW + ' · ' + rows.length + (rows.length === 1 ? ' pelaaja' : ' pelaajaa');
+
+    var ev = [];
+    players.forEach(function(p){
+      var nm = p.name || 'Nimetön';
+      (p.entries || []).forEach(function(e){ ev.push({ t: e.t, cls: e.kind === 'water' ? 'is-w' : '', txt: nm + ' +1 ' + (e.kind === 'water' ? 'vesi' : (e.type || 'juoma')) }); });
+      if (p.homeAt) ev.push({ t: p.homeAt, cls: 'is-h', txt: nm + ' on kotona' });
+    });
+    ev.sort(function(a, b){ return b.t - a.t; });
+    $('feed').innerHTML = ev.length ? ev.slice(0, 15).map(function(x){
+      return '<li><span class="tm">' + fmtTime(x.t) + '</span><span class="' + x.cls + '">' + esc(x.txt) + '</span></li>';
+    }).join('') : '<li class="empty">Ei vielä tapahtumia.</li>';
+  }
+
+  $('joinBtn').addEventListener('click', function(){
+    var name = joinReady(); if (!name) return;
+    var code = $('joinCode').value.replace(/\s+/g,'').toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(code)){ $('roomMsg').textContent = 'Koodissa on neljä merkkiä.'; $('joinCode').focus(); return; }
+    setBusy(true); $('roomMsg').textContent = 'Haetaan porukkaa…';
+    api('GET', '/api/rooms/' + code)
+      .then(function(d){ joinWith(d, name); },
+            function(e){ $('roomMsg').textContent = e && e.status === 404 ? 'Tällä koodilla ei löytynyt porukkaa.' : netText(e); })
+      .then(function(){ setBusy(false); });
+  });
+  $('createBtn').addEventListener('click', function(){
+    var name = joinReady(); if (!name) return;
+    setBusy(true); $('roomMsg').textContent = 'Luodaan porukkaa…';
+    api('POST', '/api/rooms', { name: clip($('newRoomName').value) || 'Porukka' })
+      .then(function(d){ joinWith(d, name); }, function(e){ $('roomMsg').textContent = netText(e); })
+      .then(function(){ setBusy(false); });
+  });
+  $('roomView').addEventListener('click', function(ev){
+    var t = ev.target.closest('.tab');
+    if (t){ roomTab = t.getAttribute('data-tab'); renderRoom(); }
+  });
+  $('shareCode').addEventListener('click', function(){
+    if (!room) return;
+    var txt = 'Juomapelin porukka ' + (room.name || '') + ': koodi ' + room.code;
+    var done = function(){ showToast('Koodi ' + room.code + ' kopioitu, liitä se ryhmään'); };
+    try {
+      if (navigator.share){ navigator.share({ text: txt }).catch(function(){}); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, function(){ showToast('Koodi on ' + room.code); }); return; }
+    } catch(e){}
+    showToast('Koodi on ' + room.code);
+  });
+  $('leaveBtn').addEventListener('click', function(){
+    var b = $('leaveBtn');
+    if (!leaveArmed){
+      b.textContent = 'Vahvista: poistu porukasta';
+      b.classList.add('danger');
+      leaveArmed = setTimeout(function(){ leaveArmed = null; b.textContent = 'Poistu porukasta'; b.classList.remove('danger'); }, 4000);
+      return;
+    }
+    clearTimeout(leaveArmed); leaveArmed = null;
+    b.textContent = 'Poistu porukasta'; b.classList.remove('danger');
+    var r = room;
+    room = null; roomData = null; roomErr = ''; lastOk = 0;
+    clearInterval(pollTimer); clearTimeout(pushTimer);
+    saveRoom(); render();
+    api('DELETE', '/api/rooms/' + r.code + '/players/' + r.playerId, null, r.token).catch(function(){});
+    showToast('Poistuit porukasta. Omat juomasi ovat yhä tallessa.');
+  });
+  $('homeBtn').addEventListener('click', function(){
+    if (state.homeAt){
+      var prevHome = state.homeAt;
+      state.homeAt = null; commit();
+      showToast('Kotona-merkintä poistettu', function(){ state.homeAt = prevHome; commit(); });
+    } else {
+      var before = unlocked();
+      state.homeAt = Date.now(); commit();
+      showToast('Kotona klo ' + fmtTime(state.homeAt) + gainedText(before), function(){ state.homeAt = null; commit(); });
+    }
+  });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && room) poll(); });
+  window.addEventListener('online', function(){ if (room) poll(); });
+
   /* ---------- account sync (Claude artifact store; private per viewer) ---------- */
   function scheduleRemote(){ if (!ref) return; clearTimeout(writeTimer); writeTimer = setTimeout(flush, 400); }
   function writeOnce(){ return ref.set(clone(state)); }
@@ -746,8 +1086,10 @@ h2{margin:0 0 10px;font:700 .75rem var(--font-body);letter-spacing:.1em;text-tra
     var local = loadLocal();
     var pick = [fromHot, local].filter(Boolean).sort(function(a,b){ return b.updatedAt - a.updatedAt; })[0];
     if (pick) state = pick;
+    try { $('pName').value = localStorage.getItem(NAME_KEY) || ''; } catch(e){}
     renderResetIdle();
     render();
+    if (room) startPolling();
     connect(0);
     setInterval(function(){ if (!document.hidden) render(); }, 30000);
     document.addEventListener('visibilitychange', function(){ if (!document.hidden) render(); });
